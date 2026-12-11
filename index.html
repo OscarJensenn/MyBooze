@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>myBooze</title>
+<meta name="claude:search" content="En mobilapp som visar hur mycket öl, vin och sprit som finns hemma. Ett upplyst vitrinskåp i trä med flaskor där vätskenivån syns, och en ölkyl med glasdörr där burkarna står i grupper. Man kan hälla upp, ta en öl, lägga till drycker och sortera allt i en lista. Kallas även dryckeslager, barskåp eller hemmabar.">
+<meta name="theme-color" content="#17120E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="myBooze">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: a cosy home bar at night, warm and relaxed
+   IDEA: a lit wooden display cabinet and a glass-door beer fridge
+   PICTURE: the cabinet itself, bottles showing their liquid level, cans in clusters
+   COLOUR and TYPE: deep brown-black, warm wood, amber accent; Inter
+   LAYOUT: phone first, header, cabinet, summary tiles, bottom tabs, add button */
+:root{color-scheme:dark;--bg:#17120E;--ink:#F5EDE3;--mut:#BFAF9C;--card:#241B15;--card2:#2F241C;--line:#4A3B30;--acc:#E2A24A;--acc2:#F2B866}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+#app{max-width:520px;margin:0 auto;min-height:100vh;padding:calc(env(safe-area-inset-top) + 18px) 14px calc(env(safe-area-inset-bottom) + 100px);position:relative}
+header{display:flex;justify-content:space-between;align-items:flex-end;padding:0 6px 14px}
+.date{font-size:13px;color:var(--mut);font-weight:500}
+h1{margin:2px 0 0;font-size:28px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+.hcount{font-size:13px;color:var(--mut);text-align:right}
+.bk{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:18px;background:transparent;font-size:13px;font-weight:600;color:#E3D6C6}
+.ta{height:120px;padding:10px 14px;font-size:13px;resize:vertical;font-family:ui-monospace,monospace}
+.okmsg{color:#9FD8A8;font-size:13px;font-weight:600}
+.warnbox{background:#3A2714;border-radius:14px;padding:12px;margin-top:10px}
+.welcome{background:#261D16;border-radius:16px;padding:16px;margin-bottom:14px;font-size:15px}
+.welcome button{margin-top:10px}
+.row{display:flex;gap:6px;overflow-x:auto;padding:0 12px;align-items:flex-end;scrollbar-width:none;scroll-snap-type:x proximity}
+.row::-webkit-scrollbar{display:none}
+.pill{position:absolute;top:8px;left:8px;z-index:4;height:30px;padding:0 11px;border:0;border-radius:15px;background:rgba(23,18,14,.75);font-size:12px;font-weight:600;color:var(--ink)}
+/* cabinet */
+.cab{border-radius:16px;background:linear-gradient(180deg,#5A3A24,#3A2516);box-shadow:0 20px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,220,180,.25);padding:12px}
+.cabin{border-radius:8px;background:radial-gradient(ellipse at 50% 0%,#6B4A2E 0%,#3B2819 55%,#24180F 100%);box-shadow:inset 0 0 30px rgba(0,0,0,.6);position:relative;overflow:hidden;padding-top:8px}
+.lamp{position:absolute;top:3px;left:50%;width:120px;height:4px;margin-left:-60px;border-radius:2px;background:#FFF1D6;box-shadow:0 0 26px 12px rgba(255,214,150,.55)}
+.glare{position:absolute;inset:0 60% 0 0;background:linear-gradient(105deg,rgba(255,255,255,.07),rgba(255,255,255,0) 60%);pointer-events:none;z-index:3}
+.shelf{height:170px;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.glass1{height:5px;margin-top:2px;background:linear-gradient(180deg,rgba(255,240,215,.35),rgba(190,215,210,.55));clip-path:polygon(2% 0,98% 0,100% 100%,0 100%)}
+.glass2{height:4px;background:linear-gradient(180deg,#E9F1EE,#8FA8A2);box-shadow:0 8px 12px rgba(0,0,0,.45)}
+.bt{flex:none;width:46px;display:flex;flex-direction:column;align-items:center;border:0;background:none;padding:0;scroll-snap-align:start}
+.neck{border-radius:3px 3px 0 0;background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,.32),rgba(255,255,255,.10));border:1px solid rgba(255,255,255,.35);border-bottom:0;position:relative;top:1px}
+.body{position:relative;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);overflow:hidden;box-shadow:0 4px 6px rgba(0,0,0,.45)}
+.liq{position:absolute;left:0;right:0;bottom:0;opacity:.92;transition:height .35s}
+.lab{position:absolute;left:3px;right:3px;top:38%;height:18px;border-radius:2px;background:rgba(245,237,227,.85)}
+.shine{position:absolute;top:0;bottom:0;left:3px;width:4px;border-radius:2px;background:rgba(255,255,255,.28)}
+.badge{margin-top:4px;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap;background:rgba(245,237,227,.9);color:#1B130C}
+.badge.low{background:var(--acc2)}
+.emptyshelf{font-size:12px;color:rgba(245,237,227,.55);padding:0 0 22px 16px}
+/* fridge */
+.frg{border-radius:18px;background:linear-gradient(180deg,#2B2B2E,#121214);box-shadow:0 20px 34px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12);padding:12px 12px 32px;position:relative}
+.frgin{border-radius:8px;background:linear-gradient(180deg,#EAF3F8 0%,#C9DCE6 50%,#9FB8C6 100%);box-shadow:inset 0 0 26px rgba(10,30,45,.45);position:relative;overflow:hidden;padding-top:6px}
+.led{position:absolute;top:0;bottom:0;width:4px;background:#fff;box-shadow:0 0 16px 6px rgba(200,235,255,.9)}
+.fglare{position:absolute;inset:0;background:linear-gradient(110deg,rgba(255,255,255,.35),rgba(255,255,255,0) 35%,rgba(255,255,255,0) 70%,rgba(255,255,255,.18));pointer-events:none;z-index:3}
+.fshelf{height:160px}
+.rack{height:6px;margin-top:2px;background:repeating-linear-gradient(90deg,#6F7C84 0 2px,transparent 2px 9px),linear-gradient(180deg,#D8E2E8,#7D8C95);box-shadow:0 7px 10px rgba(10,30,45,.35)}
+.temp{position:absolute;left:0;right:0;bottom:9px;text-align:center;font-size:10px;font-weight:700;letter-spacing:3px;color:#8A8A90}
+.cn{flex:none;width:60px;display:flex;flex-direction:column;align-items:center;border:0;background:none;padding:0;scroll-snap-align:start}
+.cans{display:flex;align-items:flex-end;height:66px}
+.can{position:relative;width:20px;border-radius:4px 4px 3px 3px;box-shadow:-2px 3px 4px rgba(10,30,45,.35)}
+.can::before{content:"";position:absolute;left:2px;right:2px;top:0;height:4px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,#9AA3A8,#E9EEF0,#9AA3A8)}
+.can::after{content:"";position:absolute;left:0;right:0;top:42%;height:9px;background:rgba(255,255,255,.75)}
+.frgin .badge{background:rgba(18,18,20,.82);color:#fff}
+.frgin .badge.low{background:var(--acc2);color:#1B130C}
+.frgin .emptyshelf{color:#4A5A64}
+.frgin .pill{background:rgba(18,18,20,.78);color:#fff}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.tile{background:#261D16;border-radius:12px;padding:8px 10px}
+.tile b{display:block;font-size:18px}
+.tile span{font-size:12px;color:var(--mut)}
+.tile.warn{background:#3A2714}.tile.warn b{color:var(--acc2)}.tile.warn span{color:#E3CDB0}
+.hint{font-size:13px;color:var(--mut);margin:12px 80px 0 6px}
+/* list */
+.seg{display:flex;gap:4px;background:#261D16;border-radius:12px;padding:4px;margin-top:14px}
+.seg button{flex:1;min-height:42px;border:0;border-radius:9px;background:transparent;color:#E3D6C6;font-size:14px;font-weight:600;padding:0 6px}
+.seg button.on{background:var(--acc);color:#1B130C}
+h2.sec{margin:18px 4px 8px;font-size:13px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.li{width:100%;text-align:left;background:var(--card);border:0;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:12px;min-height:60px;margin-bottom:6px}
+.li .ic{width:22px;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;flex:none}
+.li .t{flex:1;min-width:0}
+.li .n{display:block;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li .s{display:block;font-size:12px;color:var(--mut)}
+.amt{flex:none;font-size:12px;font-weight:700;border-radius:8px;padding:4px 8px;white-space:nowrap;background:#3A2E25}
+.amt.low{background:var(--acc2);color:#1B130C}
+.gone{background:#1E1712;border:1px dashed var(--line);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.gone .t{flex:1}.gone .n{display:block;font-size:15px;font-weight:600;color:#CFC2B2}.gone .s{display:block;font-size:12px;color:#A8988A}
+.sbtn{min-height:40px;padding:0 12px;border:1px solid #5A4A3C;border-radius:10px;background:transparent;font-size:13px;font-weight:600}
+.empty{text-align:center;color:var(--mut);padding:40px 20px;font-size:15px}
+/* nav + fab */
+nav{position:fixed;left:0;right:0;bottom:0;background:#120D0A;border-top:1px solid #2E241C;display:flex;justify-content:center;padding:6px 12px calc(env(safe-area-inset-bottom) + 8px);z-index:20}
+nav button{flex:1;max-width:170px;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut);font-size:12px;font-weight:500;min-height:52px;justify-content:center}
+nav button.on{color:var(--acc2);font-weight:600}
+.fab{position:fixed;right:max(18px,calc(50% - 242px));bottom:calc(env(safe-area-inset-bottom) + 84px);width:58px;height:58px;border-radius:29px;border:0;background:var(--acc);color:#1B130C;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(226,162,74,.35);z-index:21}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:none}
+.scrim.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;max-height:90vh;overflow-y:auto;background:var(--card);border-radius:24px 24px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 24px);z-index:41;transform:translateY(105%);transition:transform .25s}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:#5A4A3C;margin:0 auto 14px}
+.shd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.shd h2{margin:0;font-size:22px}
+.shd .s{font-size:13px;color:var(--mut)}
+.btn{min-height:48px;border:0;border-radius:14px;background:var(--card2);font-size:15px;font-weight:600;padding:0 14px}
+.btn.big{min-height:62px;font-size:16px;font-weight:700}
+.btn.pri{background:var(--acc);color:#1B130C}
+.btn.red{color:#F3A79B}
+.btn small{display:block;font-size:12px;font-weight:500;opacity:.8}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.big-amt{font-size:32px;font-weight:700;color:var(--acc2)}
+.cangrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;justify-items:center;background:#1C1511;border-radius:18px;padding:16px 12px}
+.cangrid .can{width:30px;height:52px}
+.cangrid .can.out{background:none!important;border:1.5px dashed #5A4A3C;box-shadow:none;opacity:.7}
+.cangrid .can.out::before,.cangrid .can.out::after{display:none}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+/* form */
+.f{display:flex;flex-direction:column;gap:6px;margin-top:16px}
+.f>label,.f>.l{font-size:13px;font-weight:600;color:var(--mut)}
+.inp{height:48px;border:1px solid var(--line);border-radius:12px;background:#1C1511;padding:0 14px;font-size:16px;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:transparent;font-size:14px;font-weight:600}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#1B130C}
+.sw{width:36px;height:36px;border-radius:18px;border:2px solid transparent;padding:0}
+.sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--acc)}
+.step{display:flex;align-items:center;justify-content:space-between;background:#1C1511;border-radius:14px;padding:6px 6px 6px 14px}
+.step button{width:44px;height:44px;border:0;border-radius:12px;background:#3A2E25;font-size:22px}
+.step b{min-width:36px;text-align:center;font-size:20px}
+.err{color:#F3A79B;font-size:13px;min-height:18px}
+/* toast */
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translate(-50%,-20px);width:min(92vw,480px);background:#F5EDE3;color:#1B130C;border-radius:14px;padding:0 6px 0 16px;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:600;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{min-height:44px;padding:0 14px;border:0;background:transparent;color:#8A4A10;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><div><div class="date" id="date"></div><h1 id="title">Vitrinskåpet</h1></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><button class="bk" id="bk" aria-label="Backup och återställ"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Backup</button><div class="hcount" id="hcount"></div></div></header>
+  <main id="main"></main>
+</div>
+<button class="fab" id="fab" aria-label="Lägg till dryck"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<nav id="nav">
+  <button data-tab="cab"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2" width="18" height="20" rx="2"/><path d="M3 9h18M3 16h18M12 2v20"/></svg>Vitrinskåp</button>
+  <button data-tab="frg"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="4" width="10" height="17" rx="2"/><path d="M7 8h10M7 17h10M9 2h6"/></svg>Ölkyl</button>
+  <button data-tab="list"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Lista</button>
+</nav>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo">Ångra</button></div>
+
+<script>
+{
+const SHELVES = {
+  v1: ['cab', 'Vin & bubbel'], v2: ['cab', 'Sprit'], v3: ['cab', 'Likör & övrigt'],
+  k1: ['frg', 'Lager & ljust'], k2: ['frg', 'IPA, ale & mörkt'], k3: ['frg', 'Cider & alkoholfritt']
+};
+const TYPES = {
+  'Öl':          { abv: 5,    pack: 'count',  vol: 33, shelf: 'k1', color: '#D9A520' },
+  'Cider':       { abv: 4.5,  pack: 'count',  vol: 33, shelf: 'k3', color: '#9DBB3A' },
+  'Alkoholfritt':{ abv: 0.5,  pack: 'count',  vol: 33, shelf: 'k3', color: '#3F9FB0' },
+  'Vin':         { abv: 13,   pack: 'bottle', vol: 75, shelf: 'v1', color: '#7A1F2B' },
+  'Bubbel':      { abv: 11.5, pack: 'bottle', vol: 75, shelf: 'v1', color: '#E6D48A' },
+  'Sprit':       { abv: 40,   pack: 'bottle', vol: 70, shelf: 'v2', color: '#B8731E' },
+  'Likör':       { abv: 25,   pack: 'bottle', vol: 70, shelf: 'v3', color: '#5A3520' }
+};
+const COLORS = ['#D9A520','#E07B2A','#C0392B','#9E2A2A','#7A1F2B','#C94F7C','#8C6BB1','#2F5E9E','#3F9FB0','#3E7D4A','#9DBB3A','#E6D48A','#E4ECEF','#B8731E','#5A3520','#2A2A2A'];
+const SHAPES = { wine: [24,74,9,30,'7px 7px 4px 4px'], bubbly: [26,72,10,32,'9px 9px 5px 5px'], spirit: [32,76,11,18,'5px 5px 4px 4px'], liqueur: [34,62,10,22,'16px 16px 8px 8px'] };
+const shapeOf = (t) => t === 'Vin' ? 'wine' : t === 'Bubbel' ? 'bubbly' : t === 'Likör' ? 'liqueur' : 'spirit';
+const POURS = { Vin: [[15,'Ett glas'],[8,'Ett halvt glas']], Bubbel: [[15,'Ett glas'],[8,'Ett halvt glas']], Sprit: [[4,'En shot'],[6,'En drink']], 'Likör': [[4,'En shot'],[6,'En drink']] };
+
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); };
+const uid = () => Math.random().toString(36).slice(2, 10);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const num = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+const fmtDate = (s) => { if (!s) return ''; const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long' }); };
+
+function sample() {
+  const mk = (name, type, abv, shelf, color, a) => Object.assign({ id: uid(), name, type, abv, shelf, color, vol: TYPES[type].vol, pack: TYPES[type].pack, bought: today(), count: 1, of: 1, level: 100 }, a);
+  return [
+    mk('Rioja','Vin',13.5,'v1','#6E1A28',{level:70}), mk('Riesling','Vin',12,'v1','#D8C06A',{level:40}),
+    mk('Rosé','Vin',12.5,'v1','#E58C8C',{count:2}), mk('Cava','Bubbel',11.5,'v1','#E6D48A',{}),
+    mk('Primitivo','Vin',14,'v1','#5A1420',{level:15}),
+    mk('Whisky','Sprit',40,'v2','#B8731E',{level:55}), mk('Gin','Sprit',41.6,'v2','#DDE8EC',{level:30}),
+    mk('Vodka','Sprit',37.5,'v2','#E4ECEF',{level:80}), mk('Mörk rom','Sprit',40,'v2','#7A3E12',{level:12}),
+    mk('Kaffelikör','Likör',20,'v3','#3B2213',{level:45}), mk('Amaretto','Likör',28,'v3','#9A4E16',{level:10}),
+    mk('Limoncello','Likör',30,'v3','#E8D23A',{level:60}),
+    mk('Ljus lager','Öl',5.2,'k1','#D9A520',{count:9,of:24}), mk('Pilsner','Öl',4.7,'k1','#3E7D4A',{count:5,of:6,vol:50}),
+    mk('Folköl','Öl',3.5,'k1','#2F5E9E',{count:12,of:24}),
+    mk('IPA','Öl',6.5,'k2','#E07B2A',{count:4,of:6}), mk('Stout','Öl',7,'k2','#2A2A2A',{count:2,of:4,vol:44}),
+    mk('Julöl','Öl',6,'k2','#9E2A2A',{count:8,of:12,vol:50}),
+    mk('Päroncider','Cider',4.5,'k3','#9DBB3A',{count:5,of:6}), mk('Äppelcider','Cider',4.5,'k3','#C8402F',{count:1,of:6}),
+    mk('Alkoholfri IPA','Alkoholfritt',0.5,'k3','#3F9FB0',{count:6,of:6}),
+    mk('Mörk lager','Öl',5.5,'k2','#4A2A1A',{count:0,of:6,gone:'2026-12-08'})
+  ];
+}
+
+const LKEY = 'mybooze-items-v1', BKEY = 'mybooze-lastbackup';
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+function clean(d) {
+  if (!d || typeof d !== 'object' || !d.name || !TYPES[d.type]) return null;
+  const t = TYPES[d.type];
+  const n = (v, def) => (typeof v === 'number' && isFinite(v) ? v : def);
+  return { id: String(d.id || uid()), name: String(d.name).slice(0, 80), type: d.type, abv: n(d.abv, t.abv), pack: d.pack === 'bottle' ? 'bottle' : d.pack === 'count' ? 'count' : t.pack,
+    vol: n(d.vol, t.vol), shelf: SHELVES[d.shelf] ? d.shelf : t.shelf, color: /^#[0-9A-Fa-f]{6}$/.test(d.color || '') ? d.color : t.color,
+    bought: /^\d{4}-\d{2}-\d{2}$/.test(d.bought || '') ? d.bought : '', count: Math.max(0, Math.round(n(d.count, 1))), of: Math.max(1, Math.round(n(d.of, 1))),
+    level: Math.min(100, Math.max(0, n(d.level, 100))), ...(d.gone && /^\d{4}-\d{2}-\d{2}$/.test(d.gone) ? { gone: d.gone } : {}) };
+}
+function load() { try { const raw = JSON.parse(store.get(LKEY, '[]')); return (Array.isArray(raw) ? raw : []).map(clean).filter(Boolean); } catch (e) { return []; } }
+function save() { store.set(LKEY, JSON.stringify(items)); }
+const backupText = () => JSON.stringify({ app: 'mybooze', version: 1, saved: new Date().toISOString(), items });
+function parseBackup(txt) {
+  let v; try { v = JSON.parse(txt.trim()); } catch (e) { return null; }
+  const arr = Array.isArray(v) ? v : v && Array.isArray(v.items) ? v.items : null;
+  return arr ? arr.map(clean).filter(Boolean) : null;
+}
+
+let items = load();
+let tab = store.get('mybooze-tab', 'cab'), sort = store.get('mybooze-sort', 'type'), undoSnap = null, toastTimer = null;
+if (!['cab', 'frg', 'list'].includes(tab)) tab = 'cab';
+
+const live = () => items.filter((i) => !i.gone);
+const leftFrac = (i) => i.pack === 'count' ? i.count / Math.max(1, i.of) : ((i.count - 1) * 100 + i.level) / 100;
+const litres = (i) => i.pack === 'count' ? i.count * i.vol / 100 : ((i.count - 1) * 100 + i.level) / 100 * i.vol / 100;
+const isLow = (i) => i.pack === 'count' ? i.count <= 2 : i.count <= 1 && i.level <= 20;
+const amtLabel = (i) => i.pack === 'count' ? i.count + ' av ' + i.of : (i.count > 1 ? i.count + ' fl · ' : '') + i.level + ' % kvar';
+
+function snap() { undoSnap = JSON.stringify(items); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('tmsg').textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 5000);
+}
+document.getElementById('tundo').addEventListener('click', () => {
+  if (undoSnap) { items = JSON.parse(undoSnap); undoSnap = null; }
+  document.getElementById('toast').classList.remove('on');
+  closeSheet(); render();
+});
+
+/* drawing */
+function bottleHTML(i, scale) {
+  const [w, h, nw, nh, r] = SHAPES[shapeOf(i.type)];
+  const k = scale || 1;
+  return `<span class="neck" style="width:${nw*k}px;height:${nh*k}px"></span><span class="body" style="width:${w*k}px;height:${h*k}px;border-radius:${r}"><span class="liq" style="height:${i.level}%;background:linear-gradient(90deg,${i.color},${i.color}CC)"></span><span class="lab" style="${k > 1 ? 'height:' + 18*k + 'px' : ''}"></span><span class="shine"></span></span>`;
+}
+function canStack(i) {
+  const h = i.vol >= 50 ? 58 : i.vol >= 44 ? 52 : 46;
+  let s = '';
+  for (let n = 0; n < Math.min(Math.max(i.count, 1), 3); n++) s += `<span class="can" style="height:${h}px;margin-left:${n ? -8 : 0}px;z-index:${3-n};background:linear-gradient(90deg,${i.color}AA,${i.color} 35%,${i.color}DD 70%,${i.color}88)"></span>`;
+  return s;
+}
+function miniIcon(i) {
+  if (i.pack === 'count') return `<span style="width:12px;height:3px;border-radius:2px 2px 0 0;background:#C9D0D4"></span><span style="width:16px;height:30px;border-radius:3px;background:${i.color};border:1px solid rgba(255,255,255,.35)"></span>`;
+  return `<span style="width:6px;height:12px;border-radius:2px 2px 0 0;background:rgba(255,255,255,.35)"></span><span style="position:relative;overflow:hidden;width:18px;height:26px;border-radius:5px 5px 3px 3px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.35)"><span style="position:absolute;left:0;right:0;bottom:0;height:${i.level}%;background:${i.color}"></span></span>`;
+}
+function shelfItems(id) {
+  return live().filter((i) => i.shelf === id).sort((a, b) => leftFrac(a) - leftFrac(b));
+}
+
+function renderCab() {
+  const shelves = ['v1','v2','v3'].map((id) => {
+    const list = shelfItems(id);
+    const inner = list.length ? list.map((i) => `<button class="bt" data-item="${i.id}" aria-label="${esc(i.name)}, ${esc(amtLabel(i))}">${bottleHTML(i)}<span class="badge${isLow(i) ? ' low' : ''}">${i.count > 1 ? '×' + i.count : i.level + '%'}</span></button>`).join('') + '<span style="flex:none;width:16px"></span>'
+      : '<div class="emptyshelf">Tom hylla</div>';
+    return `<div class="shelf"><button class="pill" data-shelf="${id}">${esc(SHELVES[id][1])} · ${list.length} ›</button><div class="row">${inner}</div><div class="glass1"></div><div class="glass2"></div></div>`;
+  }).join('');
+  const l = live().filter((i) => SHELVES[i.shelf][0] === 'cab');
+  const bottles = l.reduce((s, i) => s + i.count, 0);
+  setHead('Vitrinskåpet', bottles + ' flaskor');
+  return `<div class="cab"><div class="cabin"><div class="lamp"></div><div class="glare"></div>${shelves}</div></div>` + tiles(bottles, 'flaskor', l);
+}
+function renderFrg() {
+  const shelves = ['k1','k2','k3'].map((id) => {
+    const list = shelfItems(id);
+    const inner = list.length ? list.map((i) => `<button class="cn" data-item="${i.id}" aria-label="${esc(i.name)}, ${i.count} kvar"><span class="cans">${canStack(i)}</span><span class="badge${isLow(i) ? ' low' : ''}">×${i.count}</span></button>`).join('') + '<span style="flex:none;width:16px"></span>'
+      : '<div class="emptyshelf">Tom hylla</div>';
+    return `<div class="shelf fshelf"><button class="pill" data-shelf="${id}">${esc(SHELVES[id][1])} · ${list.length} ›</button><div class="row">${inner}</div><div class="rack"></div></div>`;
+  }).join('');
+  const l = live().filter((i) => SHELVES[i.shelf][0] === 'frg');
+  const cans = l.reduce((s, i) => s + (i.pack === 'count' ? i.count : i.count), 0);
+  setHead('Ölkylen', cans + ' burkar och flaskor');
+  return `<div class="frg"><div class="frgin"><div class="led" style="left:4px"></div><div class="led" style="right:4px"></div><div class="fglare"></div>${shelves}</div><div class="temp">4 °C</div></div>` + tiles(cans, 'burkar/flaskor', l);
+}
+function tiles(n, what, l) {
+  const lt = l.reduce((s, i) => s + litres(i), 0);
+  const low = l.filter(isLow).length;
+  return `<div class="tiles"><div class="tile"><b>${n}</b><span>${what}</span></div><div class="tile"><b>ca ${num(lt)} l</b><span>kvar totalt</span></div><div class="tile warn"><b>${low}</b><span>snart slut</span></div></div><p class="hint">Svep en hylla i sidled för att se mer. Tryck på hyllans namn för hela listan.</p>`;
+}
+function listRow(i) {
+  return `<button class="li" data-item="${i.id}"><span class="ic">${miniIcon(i)}</span><span class="t"><span class="n">${esc(i.name)}</span><span class="s">${esc(i.type)} · ${num(i.abv)} % · ${esc(SHELVES[i.shelf][1])}</span></span><span class="amt${isLow(i) ? ' low' : ''}">${amtLabel(i)}</span></button>`;
+}
+function renderList() {
+  const l = live();
+  const beer = l.filter((i) => i.pack === 'count').reduce((s, i) => s + i.count, 0);
+  const bot = l.filter((i) => i.pack === 'bottle').reduce((s, i) => s + i.count, 0);
+  const lt = l.reduce((s, i) => s + litres(i), 0);
+  setHead('Lista', l.length + ' sorter');
+  let body = '';
+  if (!l.length) body = '<div class="empty">Inget hemma än. Tryck på + för att lägga till.</div>';
+  else if (sort === 'type') {
+    body = Object.keys(TYPES).map((t) => { const g = l.filter((i) => i.type === t).sort((a, b) => a.name.localeCompare(b.name, 'sv')); return g.length ? `<h2 class="sec">${t}</h2>` + g.map(listRow).join('') : ''; }).join('');
+  } else if (sort === 'least') {
+    body = '<h2 class="sec">Minst kvar först</h2>' + [...l].sort((a, b) => leftFrac(a) - leftFrac(b)).map(listRow).join('');
+  } else {
+    body = '<h2 class="sec">Högst alkoholhalt först</h2>' + [...l].sort((a, b) => b.abv - a.abv).map(listRow).join('');
+  }
+  const gone = items.filter((i) => i.gone);
+  const goneHTML = gone.length ? '<h2 class="sec">Slut · köp nytt</h2>' + gone.map((i) => `<div class="gone"><span class="t"><span class="n">${esc(i.name)}</span><span class="s">Tog slut ${fmtDate(i.gone)}</span></span><button class="sbtn" data-restore="${i.id}">Köpt igen</button><button class="sbtn" data-del="${i.id}" aria-label="Ta bort ${esc(i.name)}">✕</button></div>`).join('') : '';
+  const seg = [['type','Typ'],['least','Minst kvar'],['abv','Högst %']].map(([k, t]) => `<button data-sort="${k}" class="${sort === k ? 'on' : ''}">${t}</button>`).join('');
+  return `<div class="tiles" style="margin-top:0"><div class="tile"><b>${beer}</b><span>burkar/flaskor öl & cider</span></div><div class="tile"><b>${bot}</b><span>vin- och spritflaskor</span></div><div class="tile"><b>ca ${num(lt)} l</b><span>totalt kvar</span></div></div><div class="seg" role="group" aria-label="Sortera">${seg}</div>${body}${goneHTML}`;
+}
+function setHead(t, c) {
+  document.getElementById('title').textContent = t;
+  document.getElementById('hcount').textContent = c;
+}
+function render() {
+  const m = document.getElementById('main');
+  save(); store.set('mybooze-tab', tab); store.set('mybooze-sort', sort);
+  const welcome = items.length ? '' : '<div class="welcome"><b>Välkommen!</b> Här är tomt än. Tryck på + för att lägga till din första dryck.<br><button class="sbtn" data-sample>Prova med exempeldrycker</button></div>';
+  m.innerHTML = welcome + (tab === 'cab' ? renderCab() : tab === 'frg' ? renderFrg() : renderList());
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+}
+
+/* sheets */
+const sheet = document.getElementById('sheet'), scrim = document.getElementById('scrim');
+let sheetItem = null;
+function openSheet(html) { sheet.innerHTML = '<div class="grab"></div>' + html; sheet.scrollTop = 0; sheet.classList.add('on'); scrim.classList.add('on'); }
+function closeSheet() { sheet.classList.remove('on'); scrim.classList.remove('on'); sheetItem = null; }
+scrim.addEventListener('click', closeSheet);
+
+function shelfSheet(id) {
+  bk = null; form = null;
+  const list = shelfItems(id);
+  openSheet(`<div class="shd"><div><h2>${esc(SHELVES[id][1])}</h2><div class="s">${list.length} sorter · minst kvar först</div></div><button class="btn" data-close>Klar</button></div>` + (list.length ? list.map(listRow).join('') : '<div class="empty">Tom hylla</div>'));
+}
+function itemSheet(i) {
+  bk = null; form = null;
+  sheetItem = i.id;
+  const head = `<h2 style="margin:0;font-size:26px">${esc(i.name)}</h2><div style="margin-top:4px;font-size:14px;color:var(--mut)">${esc(i.type)} · ${num(i.abv)} % · ${i.vol} cl${i.pack === 'count' ? ' burk/flaska' : ''}<br>${SHELVES[i.shelf][0] === 'cab' ? 'Vitrinskåpet' : 'Ölkylen'}, ${esc(SHELVES[i.shelf][1])}${i.bought ? '<br>Köpt ' + fmtDate(i.bought) : ''}</div>`;
+  const foot = `<div class="g3"><button class="btn" data-edit>Ändra</button><button class="btn" data-finish>Slut</button><button class="btn red" data-remove>Ta bort</button></div>`;
+  if (i.pack === 'bottle') {
+    const cl = Math.round(i.vol * i.level / 100);
+    const pours = (POURS[i.type] || POURS['Sprit']).map(([c, t], n) => `<button class="btn big${n ? '' : ' pri'}" data-pour="${c}">${t}<small>${c} cl</small></button>`).join('');
+    openSheet(`<div style="display:flex;gap:20px;align-items:flex-end"><div style="width:90px;display:flex;flex-direction:column;align-items:center;flex:none">${bottleHTML(i, 2)}</div><div style="flex:1">${head}<div class="big-amt" style="margin-top:10px">${i.level} %</div><div style="font-size:13px;color:#E3D6C6">kvar i den öppnade · ca ${cl} cl${i.count > 1 ? '<br>+ ' + (i.count - 1) + ' oöppnade' : ''}</div></div></div>
+      <div class="f"><label for="lvl">Hur mycket är kvar? Dra för att ställa in</label><input id="lvl" type="range" min="0" max="100" step="5" value="${i.level}"></div>
+      <div class="g2">${pours}</div>${foot}`);
+    sheet.querySelector('#lvl').addEventListener('change', (e) => { snap(); setLevel(i, Number(e.target.value)); toast('Ändrat till ' + e.target.value + ' %'); });
+  } else {
+    const n = Math.max(i.of, i.count);
+    let cans = '';
+    for (let k = 0; k < Math.min(n, 24); k++) cans += `<span class="can${k < i.count ? '' : ' out'}" style="background:linear-gradient(90deg,${i.color}AA,${i.color} 35%,${i.color}DD 70%,${i.color}88)"></span>`;
+    openSheet(`${head}<div style="margin-top:16px" class="cangrid">${cans}</div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px"><span class="big-amt">${i.count} <span style="font-size:16px;color:#E3D6C6">av ${i.of} kvar</span></span><span style="font-size:13px;color:var(--mut)">ca ${num(litres(i))} l</span></div>
+      <div class="g2"><button class="btn big pri" data-take>Tog en</button><button class="btn big" data-buy>Köpte fler</button></div>${foot}`);
+  }
+}
+function buySheet(i) {
+  openSheet(`<div class="shd"><div><h2>Köpte fler ${esc(i.name)}</h2><div class="s">Hur många?</div></div></div><div class="g2"><button class="btn big" data-add="1">1</button><button class="btn big" data-add="4">4-pack</button><button class="btn big" data-add="6">Sexpack</button><button class="btn big" data-add="12">12-pack</button><button class="btn big" data-add="24">Flak (24)</button><button class="btn big" data-back>Avbryt</button></div>`);
+  sheetItem = i.id;
+}
+function setLevel(i, lvl) {
+  i.level = lvl;
+  if (lvl <= 0) finishBottle(i); else { render(); itemSheet(i); }
+}
+function finishBottle(i) {
+  if (i.count > 1) { i.count--; i.level = 100; toast('Flaskan tom. Öppnade nästa, ' + i.count + ' kvar'); render(); itemSheet(i); }
+  else { i.count = 0; i.level = 0; i.gone = today(); toast(i.name + ' är slut och ligger under Slut i listan'); closeSheet(); render(); }
+}
+
+/* backup */
+let bk = null;
+function backupSheet() {
+  const last = store.get(BKEY, '');
+  const r = bk.restore;
+  openSheet(`<div class="shd"><div><h2>Backup</h2><div class="s">${items.length} sorter sparade på den här telefonen${last ? ' · senaste backup ' + esc(fmtDate(last)) : ''}</div></div><button class="btn" data-close>Klar</button></div>
+  <div class="f"><span class="l">Gör en backup</span><span style="font-size:14px;color:#E3D6C6">Kopierar allt som text. Klistra in den någonstans säkert, t.ex. i en anteckning eller ett mejl till dig själv.</span>
+    <button class="btn big pri" data-copy>Kopiera backup</button>
+    ${bk.copied === false ? `<span style="font-size:13px;color:var(--mut)">Kopieringen blockerades. Markera texten nedan och kopiera den själv:</span><textarea class="inp ta" readonly>${esc(backupText())}</textarea>` : bk.copied ? '<span class="okmsg">Kopierad! Klistra in den någonstans säkert.</span>' : ''}</div>
+  <div class="f" style="margin-top:22px"><label for="rtext">Återställ från en backup</label><span style="font-size:14px;color:#E3D6C6">Klistra in en backup här. Den ersätter allt som finns i appen nu.</span>
+    <textarea class="inp ta" id="rtext" placeholder="Klistra in backup-texten">${esc(bk.rtext || '')}</textarea>
+    ${r === 'bad' ? '<div class="err">Det där ser inte ut som en backup från den här appen.</div>' : r === 'empty' ? '<div class="err">Den backupen är tom.</div>' : ''}
+    ${Array.isArray(r) ? `<div class="warnbox"><b>Ersätta dina ${items.length} sorter med ${r.length} från backupen?</b><div class="g2"><button class="btn" data-rno>Avbryt</button><button class="btn pri" data-ryes>Ersätt</button></div></div>` : '<button class="btn" style="width:100%" data-rcheck>Återställ</button>'}</div>`);
+}
+
+/* form */
+let form = null;
+function formSheet(i) {
+  bk = null;
+  form = i ? JSON.parse(JSON.stringify(i)) : Object.assign({ id: null, name: '', type: 'Öl', count: 6, of: 6, level: 100, bought: today() }, TYPES['Öl']);
+  form.shelfTouched = !!i; form.colorTouched = !!i;
+  drawForm();
+}
+function drawForm() {
+  const f = form;
+  const vols = f.pack === 'count' ? [33, 44, 50] : [35, 50, 70, 75, 100];
+  if (!vols.includes(f.vol)) vols.push(f.vol);
+  openSheet(`<div class="shd"><h2>${f.id ? 'Ändra dryck' : 'Lägg till dryck'}</h2><button class="btn" data-close>Avbryt</button></div>
+  <div class="f"><label for="fn">Namn</label><input class="inp" id="fn" value="${esc(f.name)}" placeholder="t.ex. IPA eller Rioja" autocomplete="off"><div class="err" id="ferr"></div></div>
+  <div class="f" style="margin-top:4px"><span class="l">Typ</span><div class="chips">${Object.keys(TYPES).map((t) => `<button class="chip${t === f.type ? ' on' : ''}" data-ftype="${t}">${t}</button>`).join('')}</div></div>
+  <div class="f"><label for="fa">Alkoholhalt (%)</label><input class="inp" id="fa" inputmode="decimal" style="width:120px" value="${num(f.abv)}"></div>
+  <div class="f"><span class="l">Hur vill du räkna?</span><div class="seg" style="margin:0"><button data-fpack="count" class="${f.pack === 'count' ? 'on' : ''}">Antal burkar/flaskor</button><button data-fpack="bottle" class="${f.pack === 'bottle' ? 'on' : ''}">Flaska med nivå</button></div></div>
+  ${f.pack === 'count' ? `<div class="f"><span class="l">Antal kvar</span><div class="step"><span style="font-weight:600">Antal</span><span style="display:flex;align-items:center;gap:10px"><button data-fc="-1" aria-label="En färre">−</button><b>${f.count}</b><button data-fc="1" aria-label="En till">+</button></span></div><div class="chips"><button class="chip" data-fset="6">Sexpack</button><button class="chip" data-fset="12">12-pack</button><button class="chip" data-fset="24">Flak (24)</button></div></div>`
+  : `<div class="f"><span class="l">Antal flaskor</span><div class="step"><span style="font-weight:600">Flaskor</span><span style="display:flex;align-items:center;gap:10px"><button data-fc="-1" aria-label="En färre">−</button><b>${f.count}</b><button data-fc="1" aria-label="En till">+</button></span></div></div>
+     <div class="f"><label for="fl">Kvar i den öppnade: <b id="flv" style="color:var(--acc2)">${f.level} %</b></label><input id="fl" type="range" min="5" max="100" step="5" value="${f.level}"><span style="font-size:12px;color:var(--mut)">Oöppnad flaska = 100 %</span></div>`}
+  <div class="f"><span class="l">Volym per ${f.pack === 'count' ? 'burk/flaska' : 'flaska'}</span><div class="chips">${vols.map((v) => `<button class="chip${v === f.vol ? ' on' : ''}" data-fvol="${v}">${v} cl</button>`).join('')}</div></div>
+  <div class="f"><span class="l">Var står den?</span><div class="chips">${Object.keys(SHELVES).map((k) => `<button class="chip${k === f.shelf ? ' on' : ''}" data-fshelf="${k}">${SHELVES[k][0] === 'cab' ? '' : 'Kyl: '}${esc(SHELVES[k][1])}</button>`).join('')}</div></div>
+  <div class="f"><span class="l">Färg</span><div class="chips">${COLORS.map((c) => `<button class="sw${c === f.color ? ' on' : ''}" data-fcol="${c}" style="background:${c}" aria-label="Färg ${c}"></button>`).join('')}</div></div>
+  <div class="f"><label for="fd">Köpt</label><input class="inp" id="fd" type="date" value="${esc(f.bought || '')}" style="color-scheme:dark"></div>
+  <button class="btn big pri" style="width:100%;margin-top:20px" data-save>Spara</button>`);
+  const keep = () => { f.name = sheet.querySelector('#fn').value; const a = parseFloat(sheet.querySelector('#fa').value.replace(',', '.')); if (!isNaN(a)) f.abv = a; f.bought = sheet.querySelector('#fd').value; };
+  sheet.querySelector('#fn').addEventListener('input', keep);
+  sheet.querySelector('#fa').addEventListener('input', keep);
+  sheet.querySelector('#fd').addEventListener('input', keep);
+  const fl = sheet.querySelector('#fl');
+  if (fl) fl.addEventListener('input', (e) => { f.level = Number(e.target.value); sheet.querySelector('#flv').textContent = f.level + ' %'; });
+}
+function formClick(t) {
+  const f = form, st = sheet.scrollTop;
+  if (t.dataset.ftype) {
+    const d = TYPES[t.dataset.ftype];
+    f.type = t.dataset.ftype; f.pack = d.pack; f.vol = d.vol; f.abv = d.abv;
+    if (!f.shelfTouched) f.shelf = d.shelf;
+    if (!f.colorTouched) f.color = d.color;
+    if (f.pack === 'bottle' && f.count > 6) f.count = 1;
+  } else if (t.dataset.fpack) { f.pack = t.dataset.fpack; f.vol = f.pack === 'count' ? 33 : 70; if (f.pack === 'bottle' && f.count > 6) f.count = 1; }
+  else if (t.dataset.fc) f.count = Math.max(1, f.count + Number(t.dataset.fc));
+  else if (t.dataset.fset) f.count = Number(t.dataset.fset);
+  else if (t.dataset.fvol) f.vol = Number(t.dataset.fvol);
+  else if (t.dataset.fshelf) { f.shelf = t.dataset.fshelf; f.shelfTouched = true; }
+  else if (t.dataset.fcol) { f.color = t.dataset.fcol; f.colorTouched = true; }
+  else return false;
+  drawForm(); sheet.scrollTop = st; return true;
+}
+function saveForm() {
+  const f = form;
+  f.name = f.name.trim();
+  if (!f.name) { sheet.querySelector('#ferr').textContent = 'Skriv ett namn'; sheet.querySelector('#fn').focus(); return; }
+  snap();
+  const rec = { id: f.id || uid(), name: f.name, type: f.type, abv: f.abv, pack: f.pack, vol: f.vol, shelf: f.shelf, color: f.color, bought: f.bought, count: f.count, of: f.pack === 'count' ? (f.id ? Math.max(f.of, f.count) : f.count) : f.count, level: f.pack === 'count' ? 100 : f.level };
+  const ix = items.findIndex((i) => i.id === rec.id);
+  if (ix >= 0) items[ix] = rec; else items.push(rec);
+  tab = SHELVES[rec.shelf][0] === 'cab' ? (tab === 'list' ? 'list' : 'cab') : (tab === 'list' ? 'list' : 'frg');
+  closeSheet(); render(); toast(f.id ? 'Sparat' : rec.name + ' tillagd');
+}
+
+/* events */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  const cur = sheetItem && items.find((i) => i.id === sheetItem);
+  if (t.id === 'bk') { bk = {}; backupSheet(); return; }
+  if (t.hasAttribute('data-sample')) { items = sample(); render(); toast('Exempeldrycker tillagda. Ta bort dem när du vill.'); return; }
+  if (bk && sheet.contains(t)) {
+    if (t.hasAttribute('data-copy')) {
+      const txt = backupText();
+      const done = (ok) => { bk.copied = ok; if (ok) store.set(BKEY, today()); backupSheet(); };
+      try { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); } catch (err) { done(false); }
+      return;
+    }
+    if (t.hasAttribute('data-rcheck')) { bk.rtext = sheet.querySelector('#rtext').value; const r = parseBackup(bk.rtext); bk.restore = r ? (r.length ? r : 'empty') : 'bad'; backupSheet(); return; }
+    if (t.hasAttribute('data-rno')) { bk.restore = null; backupSheet(); return; }
+    if (t.hasAttribute('data-ryes') && Array.isArray(bk.restore)) { snap(); items = bk.restore; closeSheet(); render(); toast('Återställde ' + items.length + ' sorter'); return; }
+  }
+  if (t.dataset.tab) { tab = t.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  if (t.id === 'fab') { formSheet(null); if (tab === 'frg') {} else if (tab === 'cab') { Object.assign(form, TYPES['Vin'], { type: 'Vin', count: 1 }); drawForm(); } return; }
+  if (t.dataset.sort) { sort = t.dataset.sort; render(); return; }
+  if (t.dataset.shelf) { shelfSheet(t.dataset.shelf); return; }
+  if (t.dataset.item) { const i = items.find((x) => x.id === t.dataset.item); if (i) itemSheet(i); return; }
+  if (t.hasAttribute('data-close')) { closeSheet(); return; }
+  if (t.dataset.restore) { snap(); const i = items.find((x) => x.id === t.dataset.restore); delete i.gone; i.count = i.pack === 'count' ? i.of : 1; i.level = 100; render(); toast(i.name + ' tillbaka, full'); return; }
+  if (t.dataset.del) { snap(); const i = items.find((x) => x.id === t.dataset.del); items = items.filter((x) => x !== i); render(); toast(i.name + ' borttagen'); return; }
+  if (form && sheet.contains(t)) { if (t.hasAttribute('data-save')) { saveForm(); return; } if (formClick(t)) return; }
+  if (!cur) return;
+  if (t.dataset.pour) { snap(); const c = Number(t.dataset.pour); const nl = Math.round(cur.level - c / cur.vol * 100); if (nl <= 0) finishBottle(cur); else { setLevel(cur, nl); toast('Skål! ' + nl + ' % kvar'); } return; }
+  if (t.hasAttribute('data-take')) { snap(); cur.count--; if (cur.count <= 0) { cur.count = 0; cur.gone = today(); closeSheet(); render(); toast(cur.name + ' är slut och ligger under Slut i listan'); } else { render(); itemSheet(cur); toast('Skål! ' + cur.count + ' kvar'); } return; }
+  if (t.hasAttribute('data-buy')) { buySheet(cur); return; }
+  if (t.dataset.add) { snap(); const n = Number(t.dataset.add); cur.count += n; cur.of = Math.max(cur.of, cur.count); render(); itemSheet(cur); toast('La till ' + n); return; }
+  if (t.hasAttribute('data-back')) { itemSheet(cur); return; }
+  if (t.hasAttribute('data-edit')) { formSheet(cur); return; }
+  if (t.hasAttribute('data-finish')) { snap(); cur.count = 0; cur.level = 0; cur.gone = today(); closeSheet(); render(); toast(cur.name + ' flyttad till Slut'); return; }
+  if (t.hasAttribute('data-remove')) { snap(); items = items.filter((x) => x !== cur); closeSheet(); render(); toast(cur.name + ' borttagen'); return; }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+const ob = new MutationObserver(() => { if (!sheet.classList.contains('on')) { form = null; bk = null; } });
+ob.observe(sheet, { attributes: true, attributeFilter: ['class'] });
+
+const d = new Date().toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+document.getElementById('date').textContent = d.charAt(0).toUpperCase() + d.slice(1);
+render();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
